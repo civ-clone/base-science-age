@@ -18,7 +18,6 @@
     "ts:compile": "tsc --build tsconfig.json"
   },
   "devDependencies": {
-    "@civ-clone/core-player": "^0.1.10",
     "@types/chai": "^4.0.0",
     "@types/mocha": "^10.0.0",
     "@types/node": "^16.0.0",
@@ -31,6 +30,7 @@
   "dependencies": {
     "@civ-clone/core-data-object": "^0.1.19",
     "@civ-clone/core-engine": "^0.1.6",
+    "@civ-clone/core-player": "^0.1.10",
     "@civ-clone/core-rule": "^0.1.9",
     "@civ-clone/core-science": "^0.1.9"
   }

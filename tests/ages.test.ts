@@ -7,10 +7,12 @@ import AgeReached from '../Rules/AgeReached';
 import Complete from '@civ-clone/core-science/Rules/Complete';
 import Effect from '@civ-clone/core-rule/Effect';
 import Engine from '@civ-clone/core-engine/Engine';
+import High from '@civ-clone/core-rule/Priorities/High';
 import Player from '@civ-clone/core-player/Player';
 import PlayerResearch from '@civ-clone/core-science/PlayerResearch';
 import RuleRegistry from '@civ-clone/core-rule/RuleRegistry';
 import emitAgeReached from '../lib/events';
+import joining from '../lib/joining';
 import { expect } from 'chai';
 import latestAge from '../lib/latestAge';
 import reachAge from '../lib/reached';
@@ -160,6 +162,75 @@ describe('reachAge', (): void => {
     playerResearch.addAdvance(Cart);
 
     expect(reached).to.eql([]);
+  });
+});
+
+describe('reachAge, with an advance gained as another is told of', (): void => {
+  // A rule that runs before `reachAge`'s (`High`) and gains the player `bonus` as `first` is told of, as a bonus advance would be.
+  const withBonus = (first: typeof Advance, bonus: typeof Advance) => {
+    const set = setUp();
+
+    set.ruleRegistry.register(
+      new Complete(
+        new High(),
+        new Effect((research: PlayerResearch, advance: Advance): void => {
+          if (advance instanceof first) {
+            research.addAdvance(bonus);
+          }
+        })
+      )
+    );
+    return set;
+  };
+
+  it('should still reach the age of the first, when the bonus is of the same age', (): void => {
+    const { playerResearch, reached } = withBonus(Wheel, Stone);
+
+    playerResearch.addAdvance(Fire);
+    playerResearch.addAdvance(Wheel);
+
+    expect(reached).to.eql([[Middle, Old]]);
+  });
+
+  it('should reach both ages when the bonus is of a later one', (): void => {
+    const { playerResearch, reached } = withBonus(Wheel, Cart);
+
+    playerResearch.addAdvance(Wheel);
+
+    expect(reached).to.have.deep.members([
+      [Middle, Old],
+      [New, Middle],
+    ]);
+    expect(reached).to.have.length(2);
+  });
+});
+
+describe('joining', (): void => {
+  it('should hold a joining player quiet until the next turn starts, and no one else', (): void => {
+    const held = joining(),
+      { ruleRegistry, playerResearch, reached } = setUp((research) =>
+        held.ready(research)
+      ),
+      other = new PlayerResearch(
+        new Player(ruleRegistry),
+        new AdvanceRegistry(),
+        ruleRegistry
+      );
+
+    held.joined(playerResearch.player());
+
+    expect(held.ready(playerResearch)).false;
+    expect(held.ready(other)).true;
+
+    playerResearch.addAdvance(Wheel);
+
+    expect(reached).to.eql([]);
+
+    held.settled();
+    playerResearch.addAdvance(Cart);
+
+    expect(held.ready(playerResearch)).true;
+    expect(reached).to.eql([[New, Middle]]);
   });
 });
 
