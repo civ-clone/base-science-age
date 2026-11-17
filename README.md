@@ -1,0 +1,30 @@
+# @civ-clone/base-science-age
+
+Ages a civilization moves through as it learns, for any ruleset (civ-clone/web-renderer#1076).
+
+A player's age is worked out from the advances they know, so nothing is saved for it: a game loads in the age it was
+saved in.
+
+- `Age`: a ruleset declares its ages as subclasses, as it does its advances.
+- `Rules/AgeOf`: which age known advances put a player in. The first rule to answer decides; with none (or each
+  switched off) there are no ages, and `ageOf` is `null`.
+- `Rules/AgeReached`: a player has entered an age, from the one before it, by gaining an advance.
+- `lib/ageOf`: `ageOf(known)`, `playerAge(playerResearch)` and `knownAdvances(playerResearch)`.
+- `lib/latestAge`: an `AgeOf` effect where each advance belongs to one age. The age is the latest any known advance
+  belongs to, or the first when none does.
+- `lib/reached`: a research `Complete` effect that processes `AgeReached` when the advance just gained starts a new
+  age. Every way of gaining an advance runs `Complete`. Its `ready` check keeps a game's setup (the advances a
+  civilization starts with) quiet.
+- `lib/events`: an `AgeReached` effect that emits `player:age-reached` with the player's research, the age and the one
+  before.
+
+```ts
+game.rules.register(
+  new AgeOf(new Effect(latestAge(myAges, (Advance) => myAgeOf.get(Advance)))),
+  new Complete(
+    new Low(),
+    new Effect(reachAge(game.rules, () => game.turn.value() > 0))
+  ),
+  new AgeReached(new Effect(emitAgeReached(game.engine)))
+);
+```
