@@ -21,6 +21,8 @@ saved in.
 - `lib/events`: an `AgeReached` effect that emits `player:age-reached` with the player's research, the age and the one
   before.
 
+`Low` so that the ruleset's own `Complete` rule, which tells of the advance, runs first:
+
 ```ts
 const held = joining();
 
